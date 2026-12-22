@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5fa;
+            margin: 0;
+            padding: 30px;
+        }
+        h1 {
+            text-align: center;
+            color: #26345c;
+        }
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+        input {
+            padding: 12px;
+            margin: 8px 4px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+        button {
+            padding: 11px 16px;
+            border: none;
+            border-radius: 6px;
+            background: #4059a8;
+            color: white;
+            cursor: pointer;
+            margin: 4px;
+        }
+        .delete {
+            background: #d94b4b;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+        }
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+        th {
+            background: #e9edfa;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Student Management System</h1>
+
+    <h3>Register Student</h3>
+
+    <input type="text" id="name" placeholder="Student Name">
+    <input type="email" id="email" placeholder="Email Address">
+    <button onclick="addStudent()">Add Student</button>
+
+    <h3>Registered Students</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="studentList"></tbody>
+    </table>
+</div>
+
+<script>
+const API = 'http://localhost:5000/students';
+
+async function loadStudents() {
+    const response = await fetch(API);
+    const students = await response.json();
+
+    const list = document.getElementById('studentList');
+    list.innerHTML = '';
+
+    students.forEach(student => {
+        list.innerHTML += `
+            <tr>
+                <td>${student.id}</td>
+                <td>${student.name}</td>
+                <td>${student.email}</td>
+                <td>
+                    <button onclick="editStudent(${student.id}, '${student.name}', '${student.email}')">Edit</button>
+                    <button class="delete" onclick="deleteStudent(${student.id})">Delete</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+async function addStudent() {
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+
+    if (!name || !email) {
+        alert('Please enter student name and email');
+        return;
+    }
+
+    const response = await fetch(API, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, email})
+    });
+
+    if (!response.ok) {
+        alert('Could not add student');
+        return;
+    }
+
+    document.getElementById('name').value = '';
+    document.getElementById('email').value = '';
+    loadStudents();
+}
+
+async function editStudent(id, oldName, oldEmail) {
+    const name = prompt('Enter new name:', oldName);
+    if (name === null) return;
+
+    const email = prompt('Enter new email:', oldEmail);
+    if (email === null) return;
+
+    if (!name.trim() || !email.trim()) {
+        alert('Name and email are required');
+        return;
+    }
+
+    const response = await fetch(`${API}/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name: name.trim(), email: email.trim()})
+    });
+
+    if (!response.ok) {
+        alert('Could not update student');
+        return;
+    }
+
+    loadStudents();
+}
+
+async function deleteStudent(id) {
+    if (!confirm('Are you sure you want to delete this student?')) return;
+
+    const response = await fetch(`${API}/${id}`, {
+        method: 'DELETE'
+    });
+
+    if (!response.ok) {
+        alert('Could not delete student');
+        return;
+    }
+
+    loadStudents();
+}
+
+loadStudents();
+</script>
+
+</body>
+</html>
