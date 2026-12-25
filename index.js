@@ -10,19 +10,14 @@ app.use(express.json());
 app.use(express.static('public'));
 
 // MySQL connection
-const db = mysql.createConnection({
+const db = mysql.createPool({
     host: process.env.DB_HOST,
-user: process.env.DB_USER,
-password: process.env.DB_PASSWORD,
-database: process.env.DB_NAME
-});
-
-db.connect((err) => {
-    if (err) {
-        console.log('Database connection failed:', err);
-    } else {
-        console.log('MySQL Database Connected Successfully!');
-    }
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0
 });
 
 // Home route
@@ -46,8 +41,12 @@ app.post('/students', (req, res) => {
 
 // READ - View students
 app.get('/students', (req, res) => {
+    console.log("STUDENT READ REQUEST RECEIVED");
     db.query('SELECT * FROM students', (err, results) => {
-        if (err) return res.status(500).json(err);
+        if (err) {
+    console.log("READ ERROR:", err);
+    return res.status(500).json(err);
+}
         res.json(results);
     });
 });
@@ -83,7 +82,19 @@ app.delete('/students/:id', (req, res) => {
         }
     );
 });
+// SEARCH - Search students
+app.get('/students/search', (req, res) => {
+    const search = req.query.q;
 
+    db.query(
+        'SELECT * FROM students WHERE name LIKE ? OR email LIKE ?',
+        [`%${search}%`, `%${search}%`],
+        (err, results) => {
+            if (err) return res.status(500).json(err);
+            res.json(results);
+        }
+    );
+});
 // Start server
 const PORT = 5000;
 
